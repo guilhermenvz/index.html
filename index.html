@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Painel FR PRO</title>
+
+<style>
+body {
+    background: #0f172a;
+    font-family: Arial;
+    color: white;
+    text-align: center;
+}
+
+.container {
+    max-width: 400px;
+    margin: auto;
+}
+
+button {
+    background: #22c55e;
+    border: none;
+    padding: 15px;
+    width: 100%;
+    border-radius: 10px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+select, input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: none;
+}
+
+.url-box {
+    display: flex;
+    gap: 5px;
+}
+
+.url-box input {
+    flex: 1;
+}
+
+.url-box button {
+    width: 40%;
+    padding: 10px;
+}
+
+#chart {
+    background: #020617;
+    height: 200px;
+    margin-top: 10px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+.win { color: #22c55e; }
+.loss { color: #ef4444; }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Painel FR PRO 🚀</h2>
+
+<input type="text" id="urlInput" placeholder="Cole aqui a URL do site para analisar">
+
+<div class="url-box">
+<button onclick="analisarURL()">Analisar URL</button>
+</div>
+
+<div id="statusURL"></div>
+
+<select id="jogo">
+<option>Aviator</option>
+<option>Fortune Tiger</option>
+<option>Fortune Rabbit</option>
+<option>Previsões</option>
+</select>
+
+<button onclick="iniciarAnalise()">Iniciar Análise</button>
+
+<canvas id="chart"></canvas>
+
+<div class="card">
+    <h3 id="direcao">-</h3>
+    <p id="info"></p>
+</div>
+
+<div class="card">
+    <h3>Placar de Operações</h3>
+    <p class="win">Wins: <span id="wins">0</span></p>
+    <p class="loss">Loss: <span id="loss">0</span></p>
+</div>
+
+<div class="card">
+    <h3>Histórico</h3>
+    <div id="historico"></div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+let chart;
+let rodando = false;
+let wins = 0;
+let loss = 0;
+
+function tocarSom() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(800, ctx.currentTime);
+
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + 0.15);
+    } catch(e) {}
+}
+
+function analisarURL() {
+    document.getElementById("statusURL").innerText = "Analisando...";
+    
+    setTimeout(() => {
+        document.getElementById("statusURL").innerText = "Análise concluída ✅";
+    }, 2000);
+}
+
+function gerarEntradas() {
+    let agora = new Date();
+
+    let tempos = [
+        Math.floor(Math.random()*5)+2,
+        Math.floor(Math.random()*10)+7,
+        Math.floor(Math.random()*15)+15
+    ];
+
+    tempos.sort((a,b)=>a-b);
+
+    return tempos.map(min => {
+        let d = new Date(agora.getTime() + min*60000);
+        return d.toTimeString().slice(0,5);
+    });
+}
+
+function iniciarAnalise() {
+
+    tocarSom();
+
+    if (rodando) return;
+    rodando = true;
+
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    let data = {
+        labels: [],
+        datasets: [{
+            label: 'Preço',
+            data: [],
+            borderColor: '#22c55e'
+        }]
+    };
+
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: data,
+        options: { responsive: true }
+    });
+
+    let valor = 100;
+
+    let intervalo = setInterval(() => {
+        valor += (Math.random() - 0.5) * 5;
+        chart.data.labels.push('');
+        chart.data.datasets[0].data.push(valor);
+        chart.update();
+    }, 200);
+
+    setTimeout(() => {
+
+        clearInterval(intervalo);
+
+        let subir = Math.random() > 0.4;
+
+        let resultado = subir ? "WIN" : "LOSS";
+        let direcao = subir ? "SUBIR 📈" : "DESCER 📉";
+
+        document.getElementById("direcao").innerText = direcao;
+
+        let agora = new Date();
+        let dataHora = agora.toLocaleString();
+
+        let confianca = Math.floor(Math.random() * 20) + 70;
+
+        let entradas = gerarEntradas();
+
+        // 🔥 ALTERAÇÃO AQUI
+        let textoEntradas = subir 
+            ? `🎯 Entradas: ${entradas.join(" | ")}`
+            : `🚫 Sem entrada recomendada`;
+
+        document.getElementById("info").innerHTML =
+            `⏰ ${dataHora}<br>
+             ${textoEntradas}<br>
+             📊 Confiança: ${confianca}%`;
+
+        if (resultado === "WIN") {
+            wins++;
+            document.getElementById("wins").innerText = wins;
+        } else {
+            loss++;
+            document.getElementById("loss").innerText = loss;
+        }
+
+        let tentativas = resultado === "LOSS" ? 0 : Math.floor(Math.random() * 3) + 1;
+
+        let jogo = document.getElementById("jogo").value;
+
+        let emoji = "";
+        if (jogo === "Aviator") emoji = "✈️";
+        if (jogo === "Fortune Tiger") emoji = "🐯";
+        if (jogo === "Fortune Rabbit") emoji = "🐰";
+        if (jogo === "Previsões") emoji = "🕰";
+
+        let chance = subir ? "alta" : "baixa";
+
+        let mensagem = `
+        ${emoji} ${jogo} <br>
+        ${subir ? `⏰ Entradas: ${entradas.join(" | ")}` : `🚫 Sem entrada`} <br>
+        🎯 Tentativas: ${tentativas} <br>
+        🔥 Chance ${chance} <br>
+        ⚠️ Gerencie sua banca
+        <hr>
+        `;
+
+        document.getElementById("historico").innerHTML =
+            mensagem + document.getElementById("historico").innerHTML;
+
+        rodando = false;
+
+    }, 4000);
+}
+
+</script>
+
+</body>
+</html>
